@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>黒字店長サバイバル｜30日経営ゲーム</title>
+<meta name="description" content="価格・在庫・販路手数料を毎日決めて30日間お店を黒字に導く、短時間で遊べる経営シミュレーションゲーム。">
+<style>
+:root{
+--bg:#0e2a2e; --panel:#fff8ec; --panel2:#ffffff; --ink:#22303a; --muted:#6b7a83;
+--teal:#0f766e; --teal2:#14b8a6; --amber:#f59e0b; --red:#dc2626; --pink:#be185d;
+--line:#e7dcc8; --shadow:0 10px 30px rgba(0,0,0,.25); --radius:16px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,system-ui,sans-serif;background:linear-gradient(160deg,#0e2a2e,#134e4a 55%,#0f766e);color:var(--ink);min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+header{text-align:center;color:#fff;padding:14px 4px 8px}
+header.brand{font-size:12px;letter-spacing:.25em;opacity:.85}
+header h1{margin:4px 0 2px;font-size:clamp(28px,7vw,42px);line-height:1.15}
+header h1.accent{color:#fbbf24}
+header p{margin:4px 0 0;font-size:14px;opacity:.92}
+.card{background:var(--panel);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.hud.cell{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 2px}
+.hud.label{font-size:11px;color:var(--muted)}
+.hud.value{font-size:clamp(15px,4.4vw,20px);font-weight:800}
+.hud.value.neg{color:var(--red)}
+.progress{height:8px;background:#e5e0d0;border-radius:99px;margin-top:10px;overflow:hidden}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--teal2),var(--amber));width:0%;transition:width.4s}
+.event{margin-top:12px;border-radius:12px;padding:12px 14px;background:#ecfdf5;border:1.5px dashed var(--teal2);font-size:15px}
+.event.bad{background:#fef2f2;border-color:#fca5a5}
+.event.good{background:#fffbeb;border-color:var(--amber)}
+.event b{font-size:16px}
+h2{font-size:16px;margin:18px 0 8px}
+h2.step{display:inline-block;background:var(--teal);color:#fff;border-radius:99px;width:22px;height:22px;line-height:22px;text-align:center;font-size:13px;margin-right:6px}
+.channels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.channel{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 8px;cursor:pointer;text-align:left;font:inherit;width:100%}
+.channel[aria-pressed="true"]{border-color:var(--teal);background:#f0fdfa;box-shadow:0 0 0 2px #99f6e4 inset}
+.channel.name{font-weight:800;font-size:16px}
+.channel.fee{color:var(--pink);font-weight:700;font-size:13px}
+.channel.desc{font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px}
+.prices{display:flex;flex-wrap:wrap;gap:8px}
+.price{border:2px solid var(--line);background:#fff;border-radius:99px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+.price[aria-pressed="true"]{border-color:var(--amber);background:#fffbeb;box-shadow:0 0 0 2px #fde68a inset}
+.order{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.order button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:9px 13px;font:inherit;font-weight:800;cursor:pointer}
+.order.qty{font-size:24px;font-weight:900;min-width:76px;text-align:center}
+.preview{margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.75}
+.preview b{color:var(--teal)}
+.preview.warn{color:var(--red);font-weight:700}
+.openbtn{display:block;width:100%;margin-top:16px;border:0;border-radius:14px;padding:17px;font:inherit;font-size:20px;font-weight:900;color:#fff;background:linear-gradient(90deg,var(--teal),var(--teal2));cursor:pointer;box-shadow:0 6px 18px rgba(15,118,110,.4)}
+.openbtn:active{transform:translateY(2px)}
+.openbtn:disabled{opacity:.5}
+.log{margin-top:14px;font-size:14px;line-height:1.8}
+.log.day-result{background:#fff;border:1px solid var(--line);border-left:6px solid var(--teal2);border-radius:10px;padding:10px 13px;margin-top:8px}
+.log.day-result.minus{border-left-color:var(--red)}
+.chart{display:flex;align-items:flex-end;gap:2px;height:64px;margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px}
+.chart.bar{flex:1;background:var(--teal2);border-radius:3px 3px 0 0;min-height:3px}
+.chart.bar.neg{background:var(--red)}
+.chart-label{font-size:11px;color:var(--muted);margin-top:4px;text-align:right}
+.result{text-align:center}
+.result.title-badge{display:inline-block;background:linear-gradient(90deg,var(--amber),#f97316);color:#fff;font-weight:900;font-size:22px;border-radius:99px;padding:10px 26px;margin:8px 0}
+.result.score{font-size:clamp(34px,9vw,52px);font-weight:900;color:var(--teal)}
+.result.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0;text-align:center}
+.result.stats.cell{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 2px}
+.sharebox{background:#fff;border:1.5px dashed var(--amber);border-radius:12px;padding:13px;font-size:15px;line-height:1.7;text-align:left;white-space:pre-wrap}
+.btnrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btnrow button{flex:1;min-width:150px;border-radius:12px;padding:14px;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
+.copybtn{border:0;background:var(--amber);color:#fff}
+.retrybtn{border:2px solid var(--teal);background:#fff;color:var(--teal)}
+.howto{font-size:14px;line-height:1.85}
+.howto li{margin-bottom:4px}
+footer{color:#d7e8e4;font-size:12px;line-height:1.8;text-align:center;margin-top:20px;padding:0 8px}
+.hidden{display:none!important}
+@media (max-width:520px){.channels{grid-template-columns:1fr}.hud{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="brand">AI業務ツール工房 presents</div>
+<h1>黒字店長<span class="accent">サバイバル</span></h1>
+<p>30日間、価格・在庫・販路を決めてお店を黒字に導け。</p>
+</header>
+
+<!-- 将来の広告枠プレースホルダー（現在は非表示） -->
+
+<section class="card" id="gameCard" aria-label="ゲーム画面">
+<div class="hud">
+<div class="cell"><div class="label">日付</div><div class="value" id="hudDay">1日目</div></div>
+<div class="cell"><div class="label">資金</div><div class="value" id="hudCash">50,000円</div></div>
+<div class="cell"><div class="label">在庫</div><div class="value" id="hudInv">8個</div></div>
+<div class="cell"><div class="label">評判</div><div class="value" id="hudRep">50</div></div>
+</div>
+<div class="progress" aria-hidden="true"><div id="progressBar"></div></div>
+
+<div class="event" id="eventBox" role="status"></div>
+
+<h2><span class="step">1</span>今日の販路を選ぶ（手数料が違う）</h2>
+<div class="channels" id="channels"></div>
+
+<h2><span class="step">2</span>販売価格を決める</h2>
+<div class="prices" id="prices"></div>
+
+<h2><span class="step">3</span>仕入れ個数を決める（原価720円/個）</h2>
+<div class="order">
+<button type="button" data-delta="-5" aria-label="仕入れを5個減らす">−5</button>
+<button type="button" data-delta="-1" aria-label="仕入れを1個減らす">−1</button>
+<div class="qty"><span id="orderQty">0</span>個</div>
+<button type="button" data-delta="1" aria-label="仕入れを1個増やす">＋1</button>
+<button type="button" data-delta="5" aria-label="仕入れを5個増やす">＋5</button>
+</div>
+
+<div class="preview" id="preview" aria-live="polite"></div>
+
+<button class="openbtn" id="openBtn" type="button">開店する</button>
+
+<div class="chart hidden" id="chart" aria-label="資金の推移グラフ"></div>
+<div class="chart-label hidden" id="chartLabel">資金の推移</div>
+<div class="log" id="log" aria-live="polite"></div>
+</section>
+
+<section class="card result hidden" id="resultCard" aria-label="結果画面">
+<div id="resultEmoji" style="font-size:52px">🏆</div>
+<div class="title-badge" id="resultTitle">黒字店長</div>
+<div>最終資産（資金＋在庫評価）</div>
+<div class="score" id="resultScore">0円</div>
+<div id="resultBest" style="color:var(--muted);font-size:13px"></div>
+<div class="stats">
+<div class="cell"><div class="label" style="font-size:11px;color:var(--muted)">総売上</div><b id="statSales">0円</b></div>
+<div class="cell"><div class="label" style="font-size:11px;color:var(--muted)">支払った手数料</div><b id="statFees">0円</b></div>
+<div class="cell"><div class="label" style="font-size:11px;color:var(--muted)">廃棄した在庫</div><b id="statWaste">0個</b></div>
+</div>
+<p id="resultComment" style="line-height:1.8"></p>
+<div class="sharebox" id="shareText"></div>
+<div class="btnrow">
+<button class="copybtn" id="copyBtn" type="button">結果をコピーしてシェア</button>
+<button class="retrybtn" id="retryBtn" type="button">もう一度挑戦</button>
+</div>
+</section>
+
+<section class="card howto">
+<h2 style="margin-top:0">遊び方</h2>
+<ul>
+<li>あなたは小さなデジタルショップの店長。資金50,000円・在庫8個からスタートし、30日後の資産を競います。</li>
+<li>毎日、<b>販路</b>（手数料と客層が違う）・<b>価格</b>・<b>仕入れ個数</b>を決めて開店します。家賃は1日2,000円。</li>
+<li>安くすれば売れますが、手数料と原価で手取りが消えます。高くすれば1個の利益は増えますが、客足と評判が落ちます。</li>
+<li>在庫は毎日8％が傷んで廃棄されます。買いすぎ注意。逆に品切れすると評判が下がり、翌日以降の客足に響きます。</li>
+<li>バズ・競合参入・手数料改定などのイベントは朝に予告されます。読み切って販路と価格を切り替えましょう。</li>
+<li>資金がマイナスになったら倒産でゲームオーバーです。</li>
+</ul>
+</section>
+
+<footer>
+※このゲームはAIエージェントを活用して制作しました。販路名・手数料・需要はゲーム用に簡略化した架空の設定であり、実際の手数料や収益を保証するものではありません。<br>
+黒字店長サバイバル by AI業務ツール工房
+</footer>
+</div>
+
+<script>
+"use strict";
+const COST = 720, RENT = 2000, DAYS = 30, START_CASH = 50000, START_INV = 8, SALVAGE = 200;
+const CHANNELS = [
+{id:"booth", name:"BOOTH", fee:0.056, fixed:45, base:4.6, vol:0.35, elast:2.0,
+desc:"手数料が安い。客足は普通で、価格に敏感な客が多い。"},
+{id:"note", name:"note", fee:0.145, fixed:0, base:5.0, vol:0.55, elast:1.9,
+desc:"客足は多いが波が激しい。バズの日は爆発する。"},
+{id:"coco", name:"ココナラ", fee:0.22, fixed:0, base:4.4, vol:0.22, elast:1.45,
+desc:"手数料は高いが安定。高価格でも買う客がいる。"}
+];
+const PRICES = [980,1280,1480,1980,2480,2980];
+const EVENTS = [
+{p:0.52, mult:1.0, feeAdd:0, refund:0, cls:"", title:"穏やかな朝", text:"今日は通常営業。いつも通りの客足が見込めます。"},
+{p:0.10, mult:1.8, feeAdd:0, refund:0, cls:"good", title:"バズの予感！", text:"SNSで話題になっています。客足が約1.8倍に。在庫を切らすと大損です。"},
+{p:0.10, mult:0.55, feeAdd:0, refund:0, cls:"bad", title:"競合が参入", text:"近くにライバル店がオープン。客足が約半分に落ちそうです。"},
+{p:0.08, mult:1.3, feeAdd:0, refund:0, cls:"good", title:"口コミが広がっている", text:"評判がじわじわ拡散中。客足が約1.3倍になります。"},
+{p:0.07, mult:1.0, feeAdd:0.05, refund:0, cls:"bad", title:"手数料改定", text:"今日だけ全販路の手数料が＋5ポイント。手数料の安い販路が有利です。"},
+{p:0.06, mult:1.0, feeAdd:0, refund:0.12, cls:"bad", title:"返品ラッシュの噂", text:"今日の売上の一部が返品されるかもしれません。評判にも響きます。"},
+{p:0.07, mult:0.8, feeAdd:0, refund:0, cls:"bad", title:"雨で客足が鈍い", text:"天気が悪く、客足は約2割減の見込みです。"}
+];
+
+let state;
+const $ = id => document.getElementById(id);
+const yen = n => Math.round(n).toLocaleString("ja-JP") + "円";
+
+function newGame(){
+state = {day:1, cash:START_CASH, inv:START_INV, rep:50, channel:CHANNELS[0], price:1480, order:0,
+event:drawEvent(), totalSales:0, totalFees:0, totalWaste:0, history:[START_CASH], over:false};
+$("log").innerHTML = "";
+$("resultCard").classList.add("hidden");
+$("gameCard").classList.remove("hidden");
+render();
+}
+function drawEvent(){
+let r = Math.random(), acc = 0;
+for (const e of EVENTS){ acc += e.p; if (r < acc) return e;}
+return EVENTS[0];
+}
+function expectedDemand(){
+const c = state.channel;
+return c.base * Math.pow(1400/state.price, c.elast) * state.event.mult * (0.8 + state.rep/250);
+}
+function netPerUnit(){
+const c = state.channel;
+return state.price - state.price*(c.fee + state.event.feeAdd) - c.fixed - COST;
+}
+function maxOrder(){
+return Math.max(0, Math.min(40, Math.floor(state.cash / COST)));
+}
+function render(){
+$("hudDay").textContent = state.day + "日目 / " + DAYS;
+const cashEl = $("hudCash");
+cashEl.textContent = yen(state.cash);
+cashEl.classList.toggle("neg", state.cash < 0);
+$("hudInv").textContent = state.inv + "個";
+$("hudRep").textContent = state.rep;
+$("progressBar").style.width = ((state.day-1)/DAYS*100) + "%";
+const ev = state.event;
+$("eventBox").className = "event " + ev.cls;
+$("eventBox").innerHTML = "<b>" + ev.title + "</b><br>" + ev.text;
+
+$("channels").innerHTML = "";
+for (const c of CHANNELS){
+const b = document.createElement("button");
+b.type = "button"; b.className = "channel";
+b.setAttribute("aria-pressed", c.id === state.channel.id? "true": "false");
+const feePct = ((c.fee + ev.feeAdd)*100).toFixed(1).replace(/\.0$/,"");
+b.innerHTML = '<div class="name">' + c.name + '</div><div class="fee">手数料 ' + feePct + "%" +
+(c.fixed? "＋" + c.fixed + "円/件": "") + '</div><div class="desc">' + c.desc + "</div>";
+b.addEventListener("click", () => { state.channel = c; render();});
+$("channels").appendChild(b);
+}
+$("prices").innerHTML = "";
+for (const p of PRICES){
+const b = document.createElement("button");
+b.type = "button"; b.className = "price"; b.textContent = yen(p);
+b.setAttribute("aria-pressed", p === state.price? "true": "false");
+b.addEventListener("click", () => { state.price = p; render();});
+$("prices").appendChild(b);
+}
+state.order = Math.max(0, Math.min(state.order, maxOrder()));
+$("orderQty").textContent = state.order;
+
+const exp = expectedDemand(), net = netPerUnit();
+const stockAfter = state.inv + state.order;
+let warn = "";
+if (net < 0) warn = '<br><span class="warn">⚠ この価格では1個売るごとに赤字です（原価＋手数料が価格を超えています）</span>';
+else if (stockAfter < exp * 0.7) warn = '<br><span class="warn">⚠ 在庫が少なめです。品切れすると評判が下がります</span>';
+else if (stockAfter > exp * 2.2) warn = '<br><span class="warn">⚠ 在庫が多すぎるかもしれません。毎日8％が廃棄されます</span>';
+$("preview").innerHTML =
+"見込み客数：約 <b>" + exp.toFixed(1) + "人</b> ／ 1個あたり手取り（原価・手数料引き後）：<b>" + yen(net) + "</b><br>" +
+"仕入れ費用：" + yen(state.order * COST) + " ／ 開店後の在庫：" + stockAfter + "個 ／ 家賃：" + yen(RENT) + warn;
+
+const chart = $("chart");
+if (state.history.length > 1){
+chart.classList.remove("hidden"); $("chartLabel").classList.remove("hidden");
+const max = Math.max(...state.history, START_CASH), min = Math.min(...state.history, 0);
+chart.innerHTML = state.history.map(v => {
+const h = Math.max(4, (v - min) / Math.max(1, max - min) * 100);
+return '<div class="bar' + (v < 0? " neg": "") + '" style="height:' + h + '%" title="' + yen(v) + '"></div>';
+}).join("");
+} else {
+chart.classList.add("hidden"); $("chartLabel").classList.add("hidden");
+}
+}
+
+function openShop(){
+if (state.over) return;
+const c = state.channel, ev = state.event;
+const buy = state.order;
+state.cash -= buy * COST;
+state.inv += buy;
+
+const exp = expectedDemand();
+const demand = Math.max(0, Math.round(exp * (1 - c.vol + Math.random() * 2 * c.vol)));
+const sales = Math.min(state.inv, demand);
+const stockout = demand > sales;
+state.inv -= sales;
+
+const gross = sales * state.price * (1 - ev.refund);
+const fees = sales * (state.price * (c.fee + ev.feeAdd) + c.fixed);
+const profit = gross - fees - buy * COST - RENT;
+state.cash += gross - fees - RENT;
+state.totalSales += gross;
+state.totalFees += fees;
+
+if (stockout) state.rep -= 4;
+if (state.price <= 1480) state.rep += 1;
+if (state.price >= 2480) state.rep -= 2;
+if (ev.refund > 0 && sales > 0) state.rep -= 3;
+state.rep = Math.max(0, Math.min(100, state.rep));
+
+const waste = Math.floor(state.inv * 0.08);
+state.inv -= waste;
+state.totalWaste += waste;
+
+const div = document.createElement("div");
+div.className = "day-result" + (profit < 0? " minus": "");
+div.innerHTML = "<b>" + state.day + "日目（" + c.name + "・" + yen(state.price) + "）</b> " +
+"来客" + demand + "人、販売" + sales + "個" + (stockout? "（品切れ！評判ダウン）": "") + "<br>" +
+"売上 " + yen(gross) + " − 手数料 " + yen(fees) + " − 仕入れ " + yen(buy*COST) + " − 家賃 " + yen(RENT) +
+" ＝ <b>" + (profit >= 0? "+": "") + yen(profit) + "</b>" +
+(waste > 0? "<br>在庫" + waste + "個が傷んで廃棄されました。": "");
+$("log").prepend(div);
+
+state.history.push(state.cash);
+state.order = 0;
+
+if (state.cash < 0){ finish(true); return;}
+if (state.day >= DAYS){ finish(false); return;}
+state.day += 1;
+state.event = drawEvent();
+render();
+window.scrollTo({top:0, behavior:"smooth"});
+}
+
+function titleFor(score, bankrupt){
+if (bankrupt) return ["倒産店長", "💸", "資金が尽きてしまいました。安売りと買いすぎは、静かに店を沈めます。次は手取り率を見ながら仕入れてみましょう。"];
+if (score < 30000) return ["赤字店長", "😱", "なんとか30日持ちこたえましたが、資産は大きく目減りしました。手数料と廃棄が利益を食っていたはずです。"];
+if (score < 50000) return ["なんとか存続店長", "😐", "店は守り切りました。あとは価格と販路の組み合わせで、黒字に転じるだけです。"];
+if (score < 65000) return ["黒字店長", "😊", "見事に黒字化！手数料と在庫のバランス感覚が身についてきました。"];
+if (score < 80000) return ["手取りマスター", "😎", "販路ごとの手取りを読み切った経営です。売上ではなく手取りで考える店長の鑑。"];
+if (score < 95000) return ["販路の魔術師", "🧙", "イベントに合わせて販路と価格を切り替える手腕は見事。数字が味方しています。"];
+return ["伝説の黒字店長", "👑", "30日で資産をほぼ倍増させる伝説級の経営。あなたの店には行列ができています。"];
+}
+
+function finish(bankrupt){
+state.over = true;
+const score = Math.round(state.cash + state.inv * SALVAGE);
+const [title, emoji, comment] = titleFor(score, bankrupt);
+$("gameCard").classList.add("hidden");
+$("resultCard").classList.remove("hidden");
+$("resultEmoji").textContent = emoji;
+$("resultTitle").textContent = title;
+$("resultScore").textContent = yen(score);
+$("statSales").textContent = yen(state.totalSales);
+$("statFees").textContent = yen(state.totalFees);
+$("statWaste").textContent = state.totalWaste + "個";
+$("resultComment").textContent = comment;
+
+let best = null;
+try {
+best = Number(localStorage.getItem("kurosuke-best") || "NaN");
+if (isNaN(best) || score > best){ best = score; localStorage.setItem("kurosuke-best", String(score));}
+} catch(e){ /* localStorageが使えない環境では無視 */}
+$("resultBest").textContent = best!== null &&!isNaN(best)? "自己ベスト：" + yen(best): "";
+
+$("shareText").textContent =
+"30日経営の結果は「" + title + "」" + emoji + "\n" +
+"最終資産 " + yen(score) + "（総売上 " + yen(state.totalSales) + "／手数料 " + yen(state.totalFees) + "）\n" +
+"価格・在庫・販路手数料の読み合いが意外と熱い経営ゲームでした。";
+window.scrollTo({top:0, behavior:"smooth"});
+}
+
+document.querySelectorAll(".order button").forEach(b => {
+b.addEventListener("click", () => {
+state.order = Math.max(0, Math.min(maxOrder(), state.order + Number(b.dataset.delta)));
+render();
+});
+});
+$("openBtn").addEventListener("click", openShop);
+$("retryBtn").addEventListener("click", newGame);
+$("copyBtn").addEventListener("click", async () => {
+const text = $("shareText").textContent;
+try {
+await navigator.clipboard.writeText(text);
+$("copyBtn").textContent = "コピーしました！";
+} catch(e){
+const ta = document.createElement("textarea");
+ta.value = text; document.body.appendChild(ta); ta.select();
+document.execCommand("copy"); ta.remove();
+$("copyBtn").textContent = "コピーしました！";
+}
+setTimeout(() => { $("copyBtn").textContent = "結果をコピーしてシェア";}, 2000);
+});
+
+newGame();
+</script>
+</body>
+</html>
